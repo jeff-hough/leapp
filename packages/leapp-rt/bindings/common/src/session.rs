@@ -130,6 +130,18 @@ impl SessionHandle {
     }
     /// Restore this session's captured feedback/defaults under the same run lock.
     /// This must not reload files or reset mutable state inside a shared model.
+    pub fn visit_interface(
+        &self,
+        node: &str,
+        id: &str,
+        visit: &mut dyn FnMut(*mut std::ffi::c_void) -> Result<(), String>,
+    ) -> Result<(), Error> {
+        self.session
+            .lock()
+            .map_err(|_| Error::Lock)?
+            .visit_interface(node, id, visit)
+            .map_err(Error::Runtime)
+    }
     pub fn reset(&self) -> Result<(), Error> {
         self.session
             .lock()

@@ -520,6 +520,8 @@ class NoneExportBackend(ExportBackend):
         return {}
 
     def compile(self, m: torch.nn.Module = None):
+        if "native_plugin" in self.backend_params:
+            return
         if (
             "model_path" not in self.backend_params
             or self.backend_params["model_path"] is None
@@ -542,6 +544,16 @@ class NoneExportBackend(ExportBackend):
             )
 
     def save(self, save_path: str) -> Tuple[str, str, str]:
+        if "native_plugin" in self.backend_params:
+            from .native_package import save_package
+
+            model = save_package(
+                self.backend_params["native_plugin"], save_path, self.node_context.name,
+                config_dir=self.backend_params.get("config_dir"),
+                pin_config=self.backend_params.get("pin_config", False),
+            )
+            md5, sha = self._verify_model_location_and_get_hash(str(model))
+            return str(model), md5, sha
         if (
             "model_path" not in self.backend_params
             or self.backend_params["model_path"] is None
@@ -561,7 +573,7 @@ class NoneExportBackend(ExportBackend):
         return model_path, md5sum, sha256sum
 
     def load(self, model_path: str, sha256sum: str, model_type=None):
-        if model_type is None:
+        if model_type in (None, "native_plugin"):
             return
         if model_type == "onnx":
             self._load_onnx(model_path, sha256sum)
@@ -580,6 +592,8 @@ class NoneExportBackend(ExportBackend):
             )
 
     def get_backend_model_type(self):
+        if "native_plugin" in self.backend_params:
+            return "native_plugin"
         if "model_path" not in self.backend_params:
             return None
 

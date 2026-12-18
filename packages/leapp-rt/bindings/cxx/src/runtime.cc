@@ -483,6 +483,13 @@ Status Session::Close() {
   return data_ ? Convert(wire::session_close(*data_->handle)) : Status{};
 }
 
+Status Session::VisitInterface(std::string_view node, std::string_view id,
+                               const std::function<void(void*)>& callback) {
+  return data_ ? Convert(wire::session_visit(*data_->handle, rust::Str(node.data(), node.size()),
+                     rust::Str(id.data(), id.size()), detail::InterfaceVisitor{callback}))
+               : Invalid("session is empty");
+}
+
 Status Session::Reset() {
   return data_ ? Convert(wire::session_reset(*data_->handle))
                : Invalid("session is empty");

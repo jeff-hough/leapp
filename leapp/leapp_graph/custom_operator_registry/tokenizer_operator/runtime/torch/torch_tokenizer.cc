@@ -7,13 +7,7 @@
 #include <cstring>
 #include <memory>
 
-extern "C" {
-struct TokenBatch { int64_t rows, width; const int64_t* data; };
-const char* leapp_text_error();
-TokenBatch* leapp_tokenize_config(const uint8_t*, size_t, const uint8_t*,
-                                  const int64_t*, size_t, size_t, bool);
-void leapp_token_batch_destroy(TokenBatch*);
-}
+#include "../tokenizer_ffi.h"
 
 namespace {
 std::tuple<at::Tensor, at::Tensor, at::Tensor> tokenize(

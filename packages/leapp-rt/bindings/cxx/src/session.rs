@@ -147,6 +147,20 @@ pub fn session_duplicate(session: &SessionHandle, output: &mut SessionHandle) ->
     }))
 }
 
+pub fn session_visit(
+    session: &SessionHandle,
+    node: &str,
+    id: &str,
+    visitor: &ffi::InterfaceVisitor,
+) -> ffi::StatusData {
+    let Some(session) = &session.0 else {
+        return crate::invalid("session is empty");
+    };
+    crate::binding_status(session.visit_interface(node, id, &mut |p| {
+        visitor.apply(p as usize).map_err(|e| e.to_string())
+    }))
+}
+
 pub fn session_reset(session: &SessionHandle) -> ffi::StatusData {
     let Some(session) = &session.0 else {
         return crate::invalid("session is empty");

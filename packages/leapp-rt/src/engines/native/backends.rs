@@ -50,6 +50,10 @@ pub(super) struct InputRoute {
 /// their final SDK handle is destroyed. Preparation failures must also be safe
 /// to drop; the engine discards that workspace rather than silently falling back.
 pub(super) trait BackendPlugin: Send {
+    fn query_interface(&mut self, _id: &str) -> Option<std::ptr::NonNull<std::ffi::c_void>> {
+        None
+    }
+
     /// Create an unprepared peer sharing loaded models, weights and model-owned
     /// state. Execution-context state is private and starts fresh in each peer.
     /// Never reload artifacts or copy live bindings/intermediates.
@@ -227,6 +231,13 @@ struct Backend {
 
 // One registration entry per canonical bundle backend. Lookup is load-time only.
 const BACKENDS: &[Backend] = &[
+    Backend {
+        name: "native_plugin",
+        validate: |_, _| Ok(()),
+        options: None,
+        replay: false,
+        load: bridge::load_bundled,
+    },
     Backend {
         name: "onnx",
         validate: |_, _| Ok(()),
