@@ -6,6 +6,7 @@
 import contextlib
 import hashlib
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -227,3 +228,18 @@ def test_tensorrt_input_checks_and_pointer_binding(trt_engine, monkeypatch):
     context.set_tensor_address.return_value = False
     with pytest.raises(RuntimeError, match="Could not bind"):
         program(x)
+
+
+def test_external_backend_packages_artifact_without_loading_it(tmp_path):
+    binary = tmp_path / "controller.so"
+    backend = NoneExportBackend(
+        None, {"model_path": str(binary), "external_backend": "motion_generation", "copy_original_model": True}
+    )
+    with pytest.raises(ValueError, match="existing model_path"):
+        backend.compile()
+    binary.write_bytes(b"opaque target binary")
+    backend.compile()
+    copied, _, checksum = backend.save(str(tmp_path / "bundle"))
+    assert backend.get_backend_model_type() == "motion_generation"
+    assert Path(copied).read_bytes() == binary.read_bytes()
+    assert checksum == hashlib.sha256(binary.read_bytes()).hexdigest()

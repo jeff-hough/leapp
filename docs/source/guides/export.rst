@@ -547,6 +547,8 @@ without asking LEAPP to compile it. This is useful for:
 ---------------------------
 
 * ``model_path`` (optional): Path to an existing model artifact.
+* ``external_backend`` (optional): Name of the downstream runtime for a prebuilt artifact.
+  Requires ``model_path`` and ``validate=False``. Validate execution in the target runtime.
 * ``copy_original_model`` (optional, default ``False``): Copy the provided
   artifact into the LEAPP output directory.
 

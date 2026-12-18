@@ -170,6 +170,10 @@ def compile_graph(
     if verbose is not None:
         _get_logger().set_verbose(verbose)
 
+    if validate and not manager.is_dry_run():
+        for node in manager.get_nodes().values():
+            if node.export_backend.backend_params.get("external_backend"):
+                raise ValueError("External artifacts require validate=False; validate them in the target runtime.")
     manager.validate_nodes_ready_for_compile()
 
     if not manager.is_dry_run():

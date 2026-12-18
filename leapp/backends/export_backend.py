@@ -520,6 +520,11 @@ class NoneExportBackend(ExportBackend):
         return {}
 
     def compile(self, m: torch.nn.Module = None):
+        if self.backend_params.get("external_backend"):
+            path = self.backend_params.get("model_path")
+            if not path or not os.path.isfile(path):
+                raise ValueError("external_backend requires an existing model_path")
+            return
         if (
             "model_path" not in self.backend_params
             or self.backend_params["model_path"] is None
@@ -580,6 +585,8 @@ class NoneExportBackend(ExportBackend):
             )
 
     def get_backend_model_type(self):
+        if self.backend_params.get("external_backend"):
+            return self.backend_params["external_backend"]
         if "model_path" not in self.backend_params:
             return None
 

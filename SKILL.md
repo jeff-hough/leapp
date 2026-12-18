@@ -108,6 +108,8 @@ for scale in (0.7, 1.5, 3.0):
 
 ## Export methods and fallback strategy
 
+For a prebuilt artifact executed by a downstream runtime, use `export_with=None` with `external_backend`, `model_path`, and `copy_original_model=True` in `backend_params`. Compile with `validate=False` and exercise the artifact in that runtime.
+
 Select per node through `export_with` on `output_tensors()` or `method()`. LEAPP emits per-node artifacts plus `<graph_name>.yaml`, optional PNG, and feedback initial-value data when applicable.
 
 | `export_with` | Method / artifact | When to try |
