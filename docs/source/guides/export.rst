@@ -143,3 +143,14 @@ Important behavior:
   directory when possible.
 * Runtime support depends on the artifact format and installed model libraries;
   see :doc:`/runtime/installation`.
+
+Bundled native plugins (experimental)
+-------------------------------------
+
+Declare an external node with ``export_with=None`` and
+``backend_params={"native_plugin": str(plugin)}``. The argument identifies the
+entry library in a staged target's ``lib/`` directory. The exporter copies its
+linked siblings and per-node configuration from ``config/``. Supply
+``pin_config=True`` in the same dictionary to verify those settings at load.
+Run the bundle with the patched native runtime. A working tokenizer example
+ships in ``packages/leapp-rt/examples/native_node/``.

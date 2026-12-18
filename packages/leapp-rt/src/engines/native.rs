@@ -523,6 +523,36 @@ impl CallState {
 }
 
 impl Engine for NativeEngine {
+    fn visit_interface(
+        &self,
+        node: &str,
+        id: &str,
+        visit: &mut dyn FnMut(*mut std::ffi::c_void) -> Result<(), String>,
+    ) -> Result<(), RuntimeError> {
+        let error = |e| RuntimeError::new("interface", e);
+        let mut ws = self
+            .workspace
+            .lock()
+            .map_err(|_| error(anyhow::anyhow!("workspace lock poisoned")))?;
+        let _guard = self
+            .execution_guard
+            .as_ref()
+            .map(|g| g.lock())
+            .transpose()
+            .map_err(|_| error(anyhow::anyhow!("execution lock poisoned")))?;
+        let index = ws
+            .plan
+            .calls
+            .iter()
+            .find(|call| call.name == node)
+            .ok_or_else(|| error(anyhow::anyhow!("unknown node {node}")))?
+            .model;
+        let pointer = ws.models[index]
+            .query_interface(id)
+            .ok_or_else(|| error(anyhow::anyhow!("node {node} does not expose {id}")))?;
+        visit(pointer.as_ptr()).map_err(|e| error(anyhow::anyhow!(e)))
+    }
+
     fn new_session(self: Arc<Self>) -> Result<Arc<dyn Engine>, RuntimeError> {
         Ok(Arc::new(self.peer()?))
     }

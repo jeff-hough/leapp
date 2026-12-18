@@ -5,6 +5,11 @@ use crate::{bundle::*, session::*};
 
 #[cxx::bridge(namespace = "lrt::detail")]
 pub mod ffi {
+    unsafe extern "C++" {
+        include!("leapp/runtime.h");
+        type InterfaceVisitor;
+        fn apply(self: &InterfaceVisitor, address: usize) -> Result<()>;
+    }
     struct StatusData {
         code: i32,
         phase: String,
@@ -179,6 +184,12 @@ pub mod ffi {
         fn session_close(session: &SessionHandle) -> StatusData;
         fn session_duplicate(session: &SessionHandle, output: &mut SessionHandle) -> StatusData;
 
+        fn session_visit(
+            session: &SessionHandle,
+            node: &str,
+            id: &str,
+            visitor: &InterfaceVisitor,
+        ) -> StatusData;
         fn session_reset(session: &SessionHandle) -> StatusData;
 
         // C++ guarantees that the value references a ready, readable tensor until return.
