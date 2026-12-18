@@ -110,6 +110,8 @@ for scale in (0.7, 1.5, 3.0):
 
 Select per node through `export_with` on `output_tensors()` or `method()`. LEAPP emits per-node artifacts plus `<graph_name>.yaml`, optional PNG, and feedback initial-value data when applicable.
 
+For the experimental CPU native-plugin backend, see `packages/leapp-rt/examples/native_node/README.md` for target packaging, editable or pinned configuration, and validation through the compiled runtime.
+
 | `export_with` | Method / artifact | When to try |
 |---------------|-------------------|-------------|
 | `"onnx"`, `"onnx-dynamo"` | Dynamo ONNX exporter → `.onnx` | Default recommendation; modern tensor graphs and supported Warp nodes. These two names select the same backend. |

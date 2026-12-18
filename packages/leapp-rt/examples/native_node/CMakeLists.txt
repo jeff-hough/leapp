@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.25)
+project(leapp_text_node LANGUAGES CXX)
+add_subdirectory(../../src/engines/native/backends/cxx sdk)
+include(NativeNode.cmake)
+find_program(CARGO cargo REQUIRED)
+set(runtime ${CMAKE_CURRENT_SOURCE_DIR}/../../../../leapp/leapp_graph/custom_operator_registry/tokenizer_operator/runtime)
+set(text ${CMAKE_CURRENT_BINARY_DIR}/cargo/release/libleapp_text_runtime.so)
+add_custom_command(OUTPUT ${text} COMMAND ${CARGO} build --locked --release
+  --manifest-path ${runtime}/Cargo.toml --target-dir ${CMAKE_CURRENT_BINARY_DIR}/cargo
+  DEPENDS ${runtime}/src/lib.rs ${runtime}/Cargo.lock ${runtime}/Cargo.toml)
+add_custom_target(build_text DEPENDS ${text})
+add_library(text_runtime SHARED IMPORTED)
+set_target_properties(text_runtime PROPERTIES IMPORTED_LOCATION ${text} IMPORTED_NO_SONAME TRUE)
+add_library(text_node SHARED tokenizer.cpp)
+target_include_directories(text_node PRIVATE ${runtime})
+add_dependencies(text_node build_text)
+target_link_libraries(text_node PRIVATE lrt::native_backend text_runtime)
+leapp_register_plugin(TARGET text_node)

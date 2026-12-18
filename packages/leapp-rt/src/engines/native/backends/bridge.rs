@@ -27,6 +27,64 @@ pub(super) fn load(
     )?))
 }
 
+/// Only applications explicitly trusting this bundle directory may execute its code.
+pub(super) fn load_bundled(context: &LoadContext<'_>) -> Result<Box<dyn BackendPlugin>> {
+    use sha2::{Digest, Sha256};
+    use std::{collections::BTreeMap, fs, path::PathBuf};
+    #[derive(serde::Deserialize)]
+    struct Package {
+        library: PathBuf,
+        hashes: BTreeMap<PathBuf, String>,
+        configuration: Option<BTreeMap<PathBuf, String>>,
+    }
+    let root = PathBuf::from(
+        std::env::var_os("LEAPP_TRUSTED_PLUGIN_ROOT")
+            .context("set LEAPP_TRUSTED_PLUGIN_ROOT to the approved bundle directory")?,
+    )
+    .canonicalize()?;
+    let model = context.spec.parameters.model_path.canonicalize()?;
+    ensure!(
+        model.starts_with(&root),
+        "native model outside trusted root"
+    );
+    let directory = model.parent().context("missing package directory")?;
+    let package: Package = serde_json::from_slice(&fs::read(&model)?)?;
+    ensure!(
+        package.hashes.contains_key(&package.library),
+        "unhashed native library"
+    );
+    let mut hashes = package.hashes;
+    if let Some(pins) = package.configuration {
+        let config = directory.join("config");
+        let count = fs::read_dir(&config)?
+            .collect::<std::io::Result<Vec<_>>>()?
+            .len();
+        ensure!(
+            count == pins.len(),
+            "configuration checksum mismatch: file count"
+        );
+        for (name, digest) in pins {
+            ensure!(
+                name.file_name() == Some(name.as_os_str()),
+                "invalid configuration filename"
+            );
+            hashes.insert(PathBuf::from("config").join(name), digest);
+        }
+    }
+    for (file, expected) in &hashes {
+        let path = directory.join(file).canonicalize()?;
+        ensure!(path.starts_with(&root), "artifact outside trusted root");
+        let mut digest = Sha256::new();
+        std::io::copy(&mut fs::File::open(path)?, &mut digest)?;
+        ensure!(
+            format!("{:x}", digest.finalize()) == *expected,
+            "artifact checksum mismatch: {file:?}"
+        );
+    }
+    let library = ffi::Library::open(&directory.join(package.library), "node")?;
+    Ok(Box::new(Model::load_library(context, library)?))
+}
+
 struct Model {
     library: Arc<ffi::Library>,
     instance: *mut c_void,
@@ -123,6 +181,11 @@ impl Model {
 }
 
 impl BackendPlugin for Model {
+    fn query_interface(&mut self, id: &str) -> Option<std::ptr::NonNull<c_void>> {
+        // SAFETY: instance belongs to this library and the workspace lock excludes execution.
+        unsafe { self.library.query_interface(self.instance, id) }
+    }
+
     fn new_session(&self) -> Result<Box<dyn BackendPlugin>> {
         let mut peer = Self {
             library: self.library.clone(),

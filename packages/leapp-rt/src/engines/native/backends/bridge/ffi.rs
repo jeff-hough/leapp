@@ -207,6 +207,21 @@ pub(super) struct Library {
 }
 
 impl Library {
+    pub unsafe fn query_interface(
+        &self,
+        instance: *mut c_void,
+        id: &str,
+    ) -> Option<std::ptr::NonNull<c_void>> {
+        type Query = unsafe extern "C" fn(*mut c_void, *const u8, usize) -> *mut c_void;
+        // Optional symbol, independent of the v1 execution table. The caller retains the instance.
+        let query = unsafe {
+            self._library
+                .get::<Query>(b"leapp_native_query_interface_v1\0")
+        }
+        .ok()?;
+        std::ptr::NonNull::new(unsafe { query(instance, id.as_ptr(), id.len()) })
+    }
+
     pub fn open(path: &Path, backend: &str) -> Result<Self> {
         let load = || -> Result<Self> {
             // SAFETY: only registered trusted plugins are loaded. Check the stable
