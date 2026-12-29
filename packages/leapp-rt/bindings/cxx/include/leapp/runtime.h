@@ -4,6 +4,7 @@
 #ifndef LEAPP_RUNTIME_H_
 #define LEAPP_RUNTIME_H_
 
+#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -24,6 +25,10 @@ namespace lrt {
 enum class EngineKind { kTriton, kNative };
 
 namespace detail {
+struct InterfaceVisitor {
+  const std::function<void(void*)>& callback;
+  void apply(size_t address) const { callback(reinterpret_cast<void*>(address)); }
+};
 EngineKind DefaultEngine() noexcept;
 }
 
@@ -121,6 +126,10 @@ class Session {
                std::span<const NamedTensor>(outputs.begin(), outputs.size()));
   }
 
+  /// Visit an optional node interface between ticks. The pointer is valid only during
+  /// the callback. Do not re-enter the session or a peer from the callback.
+  Status VisitInterface(std::string_view node, std::string_view id,
+                        const std::function<void(void*)>& callback);
   /// @brief Restore explicit feedback to its initial state.
   Status Reset();
 

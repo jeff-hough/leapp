@@ -205,6 +205,7 @@ class LeappNode:
 
     def _create_backend(self, backend, backend_params):
         available_backends = [
+            "compiled",
             "jit-script",
             "jit-trace",
             "onnx-dynamo",
@@ -215,6 +216,12 @@ class LeappNode:
         if backend is None:
             self.backend = "None"
             self.export_backend = NoneExportBackend(self, backend_params)
+        elif backend == "compiled":
+            from leapp.backends.compiled_calls import CompiledBackend, configured_model
+
+            self.backend = "compiled"
+            self.export_backend = CompiledBackend(self, configured_model(
+                backend_params["model_path"], backend_params["config_dir"]))
         elif backend == "jit-script" or backend == "jit":  # default jit export method
             self.backend = "jit-script"
             from leapp.backends.torch_export_backend import TorchScriptExportBackend

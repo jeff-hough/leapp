@@ -202,6 +202,17 @@ impl Session {
         })
     }
 
+    /// Visit a versioned interface on a live native node, exclusively and synchronously.
+    /// The pointer is borrowed for the callback and must never be retained.
+    pub fn visit_interface(
+        &self,
+        node: &str,
+        id: &str,
+        visit: &mut dyn FnMut(*mut std::ffi::c_void) -> Result<(), String>,
+    ) -> Result<(), RuntimeError> {
+        self.engine()?.visit_interface(node, id, visit)
+    }
+
     /// Immutable bundle snapshot, also available after close.
     pub fn bundle(&self) -> &Bundle {
         &self.bundle

@@ -131,6 +131,11 @@ impl Model {
 }
 
 impl BackendPlugin for Model {
+    fn query_interface(&mut self, id: &str) -> Option<std::ptr::NonNull<c_void>> {
+        // SAFETY: instance belongs to this library and the workspace lock excludes execution.
+        unsafe { self.library.query_interface(self.instance, id) }
+    }
+
     fn new_session(&self) -> Result<Box<dyn BackendPlugin>> {
         let mut peer = Self {
             library: self.library.clone(),

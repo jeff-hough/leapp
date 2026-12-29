@@ -98,6 +98,18 @@ pub enum MemoryLocation {
 /// Engines validate input/output overlap before execution. Caller-owned tensor
 /// handles are released before returning; opt-in replay retains binding addresses.
 pub(crate) trait Engine: Send + Sync {
+    fn visit_interface(
+        &self,
+        _node: &str,
+        _id: &str,
+        _visit: &mut dyn FnMut(*mut std::ffi::c_void) -> Result<(), String>,
+    ) -> Result<(), RuntimeError> {
+        Err(RuntimeError::new(
+            "interface",
+            anyhow::anyhow!("engine does not expose node interfaces"),
+        ))
+    }
+
     fn new_session(self: Arc<Self>) -> Result<Arc<dyn Engine>, RuntimeError>;
 
     fn run(

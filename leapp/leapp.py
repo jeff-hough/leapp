@@ -171,6 +171,9 @@ def compile_graph(
         _get_logger().set_verbose(verbose)
 
     manager.validate_nodes_ready_for_compile()
+    from leapp.backends.compiled_calls import expand_compiled_calls
+
+    expand_compiled_calls(manager.get_nodes())
 
     if not manager.is_dry_run():
         manager.compile_models()

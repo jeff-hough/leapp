@@ -325,7 +325,7 @@ class LeappGraph:
             for output_desc in node.outputs:
                 output_name = output_desc.name_str
                 node_output = node.name + "/" + output_name
-                if node_output not in all_source_ports:
+                if node_output not in all_source_ports and not getattr(node, "internal_outputs", False):
                     graph_outputs.append(node_output)
 
         _get_logger().info(f"Discovered {len(graph_inputs)} graph inputs")
